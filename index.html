@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Otimização de Lucro - Protótipo</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 780px;
+            margin: 24px auto;
+            padding: 0 12px;
+        }
+
+        label {
+            display: block;
+            margin-top: 10px
+        }
+
+        input {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+        }
+
+        button {
+            padding: 10px 16px;
+            margin-top: 12px;
+            margin-right: 10px;
+        }
+
+        .result {
+            background: #f7f7f7;
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 12px;
+        }
+    </style>
+
+    <!-- 🔥 Impede recarregamentos automáticos -->
+    <script>
+        window.addEventListener("beforeunload", function (e) {
+            e.preventDefault();
+            e.returnValue = "";
+        });
+    </script>
+
+</head>
+
+<body>
+
+    <h2>Protótipo: Otimização de Lucro (Hotel)</h2>
+    <p>Insira os parâmetros e clique em uma das opções.</p>
+
+    <label>a</label><input type="number" id="a" value="100">
+    <label>b</label><input type="number" id="b" value="1">
+    <label>F</label><input type="number" id="F" value="2000">
+    <label>c</label><input type="number" id="c" value="20">
+    <label>Qmax</label><input type="number" id="Qmax" value="42">
+
+    <!-- 🔥 ADICIONE ESTE SEGUNDO BOTÃO -->
+    <button id="btnCalcular" type="button">Maximizar Lucro</button>
+    <button id="btnMinimizar" type="button">Minimizar Custo</button>
+
+    <div id="output" class="result" style="display:none"></div>
+
+    <script>
+        const btnMax = document.getElementById("btnCalcular");
+        const btnMin = document.getElementById("btnMinimizar");
+        const output = document.getElementById("output");
+
+        // ================================================
+        // 🔥 FUNÇÃO PARA PEGAR OS DADOS DIGITADOS
+        // ================================================
+        function getPayload() {
+            return {
+                a: parseFloat(a.value),
+                b: parseFloat(b.value),
+                F: parseFloat(F.value),
+                c: parseFloat(c.value),
+                Qmax: parseInt(Qmax.value)
+            };
+        }
+
+        // ================================================
+        // 🔥 MAXIMIZAR (rota /otimizar)
+        // ================================================
+        btnMax.addEventListener("click", async () => {
+            output.style.display = "none";
+            output.innerHTML = "Calculando...";
+
+            try {
+                const resp = await fetch("http://127.0.0.1:8000/otimizar", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(getPayload())
+                });
+
+                const data = await resp.json();
+                if (data.status !== "ok") throw new Error(data.detail);
+
+                const r = data.result;
+                output.style.display = "block";
+                output.innerHTML = `
+                    <strong>Quantidade ótima:</strong> ${r.Q_otima}<br>
+                    <strong>Preço ótimo:</strong> ${r.P_otimo}<br>
+                    <strong>Lucro ótimo:</strong> ${r.lucro}<br>
+                    <strong>Classificação:</strong> ${r.classificacao}
+                `;
+            }
+            catch (err) {
+                output.style.display = "block";
+                output.innerHTML = `<span style="color:red;">Erro: ${err.message}</span>`;
+            }
+        });
+
+        // ================================================
+        // 🔥 MINIMIZAR (rota /minimizar)
+        // ================================================
+        btnMin.addEventListener("click", async () => {
+            output.style.display = "none";
+            output.innerHTML = "Calculando...";
+
+            try {
+                const resp = await fetch("http://127.0.0.1:8000/minimizar", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(getPayload())
+                });
+
+                const data = await resp.json();
+                if (data.status !== "ok") throw new Error(data.detail);
+
+                const r = data.result;
+                output.style.display = "block";
+                output.innerHTML = `
+                    <strong>Quantidade usada:</strong> ${r.Q_uso}<br>
+                    <strong>Custo total mínimo:</strong> ${r.custo_total}<br>
+                    <strong>Classificação:</strong> ${r.classificacao}
+                `;
+            }
+            catch (err) {
+                output.style.display = "block";
+                output.innerHTML = `<span style="color:red;">Erro: ${err.message}</span>`;
+            }
+        });
+
+    </script>
+
+</body>
+
+</html>
